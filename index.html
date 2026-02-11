@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Circuitos AC - Série/Paralelo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .config-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #dee2e6;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .resistor-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .detailed-results {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .detailed-results h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .resistor-detail {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .resistor-detail h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: #666;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .circuit-diagram {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .formula-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .formula-box h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            font-family: 'Courier New', monospace;
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .result-value {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Calculadora de Circuitos AC</h1>
+        <p class="subtitle">Cálculo de Corrente, Tensão e Potência em Resistências AC (Série/Paralelo)</p>
+
+        <div class="config-section">
+            <h3 style="margin-bottom: 15px; color: #333;">Configuração do Circuito</h3>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="changeCircuitType('serie')">Circuito Série</button>
+                <button class="tab" onclick="changeCircuitType('paralelo')">Circuito Paralelo</button>
+                <button class="tab" onclick="changeCircuitType('misto')">Circuito Misto</button>
+            </div>
+
+            <div class="input-group">
+                <label>Tensão da Fonte (V)</label>
+                <input type="number" id="voltage" placeholder="Ex: 220" step="0.01">
+            </div>
+
+            <div class="input-group">
+                <label>Frequência (Hz)</label>
+                <input type="number" id="frequency" placeholder="Ex: 60" step="0.01" value="60">
+            </div>
+
+            <div id="serie-section">
+                <h4 style="margin: 20px 0 10px 0; color: #333;">Resistências em Série</h4>
+                <div class="resistor-inputs" id="serie-resistors">
+                    <div class="input-group">
+                        <label>R1 (Ω)</label>
+                        <input type="number" class="serie-r" placeholder="Ex: 100" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>R2 (Ω)</label>
+                        <input type="number" class="serie-r" placeholder="Ex: 150" step="0.01">
+                    </div>
+                </div>
+                <button class="btn" style="background: #28a745; margin-bottom: 10px;" onclick="addResistor('serie')">+ Adicionar Resistência em Série</button>
+            </div>
+
+            <div id="paralelo-section" style="display: none;">
+                <h4 style="margin: 20px 0 10px 0; color: #333;">Resistências em Paralelo</h4>
+                <div class="resistor-inputs" id="paralelo-resistors">
+                    <div class="input-group">
+                        <label>R1 (Ω)</label>
+                        <input type="number" class="paralelo-r" placeholder="Ex: 100" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>R2 (Ω)</label>
+                        <input type="number" class="paralelo-r" placeholder="Ex: 150" step="0.01">
+                    </div>
+                </div>
+                <button class="btn" style="background: #28a745; margin-bottom: 10px;" onclick="addResistor('paralelo')">+ Adicionar Resistência em Paralelo</button>
+            </div>
+
+            <button class="btn" onclick="calculate()">Calcular</button>
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <h3 style="color: #333; margin-bottom: 15px;">Resultados do Circuito</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                <div class="result-card">
+                    <div class="result-title">Resistência Total</div>
+                    <div class="result-value" id="total-resistance">0 Ω</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-title">Corrente Total</div>
+                    <div class="result-value" id="total-current">0 A</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-title">Potência Total</div>
+                    <div class="result-value" id="total-power">0 W</div>
+                </div>
+            </div>
+
+            <div class="detailed-results">
+                <h3>Detalhes por Resistência</h3>
+                <div id="resistor-details"></div>
+            </div>
+
+            <div class="formula-box">
+                <h4>📐 Fórmulas Utilizadas</h4>
+                <div class="formula">
+                    <p><strong>Série:</strong> R_total = R1 + R2 + R3 + ...</p>
+                    <p><strong>Paralelo:</strong> 1/R_total = 1/R1 + 1/R2 + 1/R3 + ...</p>
+                    <p><strong>Lei de Ohm:</strong> V = I × R</p>
+                    <p><strong>Potência:</strong> P = V × I = I² × R = V² / R</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let circuitType = 'serie';
+        let serieCounter = 2;
+        let paraleloCounter = 2;
+
+        function changeCircuitType(type) {
+            circuitType = type;
+            
+            // Update tab styles
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Show/hide sections
+            document.getElementById('serie-section').style.display = 
+                (type === 'serie' || type === 'misto') ? 'block' : 'none';
+            document.getElementById('paralelo-section').style.display = 
+                (type === 'paralelo' || type === 'misto') ? 'block' : 'none';
+        }
+
+        function addResistor(type) {
+            const container = document.getElementById(`${type}-resistors`);
+            const counter = type === 'serie' ? ++serieCounter : ++paraleloCounter;
+            
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'input-group';
+            inputGroup.innerHTML = `
+                <label>R${counter} (Ω)</label>
+                <input type="number" class="${type}-r" placeholder="Ex: 100" step="0.01">
+            `;
+            
+            container.appendChild(inputGroup);
+        }
+
+        function calculate() {
+            const voltage = parseFloat(document.getElementById('voltage').value);
+            const frequency = parseFloat(document.getElementById('frequency').value);
+
+            if (!voltage || voltage <= 0) {
+                alert('Por favor, insira uma tensão válida!');
+                return;
+            }
+
+            let totalResistance = 0;
+            let resistorData = [];
+
+            if (circuitType === 'serie') {
+                const resistors = Array.from(document.querySelectorAll('.serie-r'))
+                    .map(input => parseFloat(input.value))
+                    .filter(val => !isNaN(val) && val > 0);
+
+                if (resistors.length === 0) {
+                    alert('Por favor, insira pelo menos uma resistência!');
+                    return;
+                }
+
+                totalResistance = resistors.reduce((sum, r) => sum + r, 0);
+                const current = voltage / totalResistance;
+
+                resistors.forEach((r, index) => {
+                    const v = current * r;
+                    const p = v * current;
+                    resistorData.push({
+                        name: `R${index + 1}`,
+                        resistance: r,
+                        voltage: v,
+                        current: current,
+                        power: p
+                    });
+                });
+
+            } else if (circuitType === 'paralelo') {
+                const resistors = Array.from(document.querySelectorAll('.paralelo-r'))
+                    .map(input => parseFloat(input.value))
+                    .filter(val => !isNaN(val) && val > 0);
+
+                if (resistors.length === 0) {
+                    alert('Por favor, insira pelo menos uma resistência!');
+                    return;
+                }
+
+                const reciprocalSum = resistors.reduce((sum, r) => sum + (1/r), 0);
+                totalResistance = 1 / reciprocalSum;
+
+                resistors.forEach((r, index) => {
+                    const current = voltage / r;
+                    const p = voltage * current;
+                    resistorData.push({
+                        name: `R${index + 1}`,
+                        resistance: r,
+                        voltage: voltage,
+                        current: current,
+                        power: p
+                    });
+                });
+
+            } else { // misto
+                const serieResistors = Array.from(document.querySelectorAll('.serie-r'))
+                    .map(input => parseFloat(input.value))
+                    .filter(val => !isNaN(val) && val > 0);
+
+                const paraleloResistors = Array.from(document.querySelectorAll('.paralelo-r'))
+                    .map(input => parseFloat(input.value))
+                    .filter(val => !isNaN(val) && val > 0);
+
+                if (serieResistors.length === 0 && paraleloResistors.length === 0) {
+                    alert('Por favor, insira pelo menos uma resistência!');
+                    return;
+                }
+
+                let rSerie = serieResistors.reduce((sum, r) => sum + r, 0);
+                let rParalelo = 0;
+                
+                if (paraleloResistors.length > 0) {
+                    const reciprocalSum = paraleloResistors.reduce((sum, r) => sum + (1/r), 0);
+                    rParalelo = 1 / reciprocalSum;
+                }
+
+                totalResistance = rSerie + rParalelo;
+                const totalCurrent = voltage / totalResistance;
+
+                // Série resistors
+                serieResistors.forEach((r, index) => {
+                    const v = totalCurrent * r;
+                    const p = v * totalCurrent;
+                    resistorData.push({
+                        name: `R${index + 1} (Série)`,
+                        resistance: r,
+                        voltage: v,
+                        current: totalCurrent,
+                        power: p
+                    });
+                });
+
+                // Paralelo resistors
+                const voltageParalelo = totalCurrent * rParalelo;
+                paraleloResistors.forEach((r, index) => {
+                    const current = voltageParalelo / r;
+                    const p = voltageParalelo * current;
+                    resistorData.push({
+                        name: `R${serieResistors.length + index + 1} (Paralelo)`,
+                        resistance: r,
+                        voltage: voltageParalelo,
+                        current: current,
+                        power: p
+                    });
+                });
+            }
+
+            const totalCurrent = voltage / totalResistance;
+            const totalPower = voltage * totalCurrent;
+
+            displayResults(totalResistance, totalCurrent, totalPower, resistorData);
+        }
+
+        function displayResults(resistance, current, power, resistorData) {
+            document.getElementById('total-resistance').textContent = resistance.toFixed(2) + ' Ω';
+            document.getElementById('total-current').textContent = current.toFixed(3) + ' A';
+            document.getElementById('total-power').textContent = power.toFixed(2) + ' W';
+
+            const detailsContainer = document.getElementById('resistor-details');
+            detailsContainer.innerHTML = '';
+
+            resistorData.forEach(data => {
+                const card = document.createElement('div');
+                card.className = 'resistor-detail';
+                card.innerHTML = `
+                    <h4>${data.name}</h4>
+                    <div class="detail-row">
+                        <span class="detail-label">Resistência:</span>
+                        <span class="detail-value">${data.resistance.toFixed(2)} Ω</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Tensão:</span>
+                        <span class="detail-value">${data.voltage.toFixed(2)} V</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Corrente:</span>
+                        <span class="detail-value">${data.current.toFixed(3)} A</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Potência:</span>
+                        <span class="detail-value">${data.power.toFixed(2)} W</span>
+                    </div>
+                `;
+                detailsContainer.appendChild(card);
+            });
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
