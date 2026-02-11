@@ -100,11 +100,39 @@
             border-color: #667eea;
         }
 
+        .resistor-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+            margin-bottom: 15px;
+        }
+
+        .resistor-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
         .resistor-inputs {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #c82333;
         }
 
         .btn {
@@ -167,6 +195,16 @@
             border-left: 4px solid #667eea;
         }
 
+        .resistor-detail.warning {
+            border-left: 4px solid #ffc107;
+            background: #fff8e1;
+        }
+
+        .resistor-detail.danger {
+            border-left: 4px solid #dc3545;
+            background: #ffe6e6;
+        }
+
         .resistor-detail h4 {
             color: #333;
             margin-bottom: 10px;
@@ -192,12 +230,37 @@
             color: #333;
         }
 
-        .circuit-diagram {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-top: 20px;
-            text-align: center;
+        .warning-badge {
+            display: inline-block;
+            background: #ffc107;
+            color: #000;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .danger-badge {
+            display: inline-block;
+            background: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .safe-badge {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-top: 10px;
         }
 
         .formula-box {
@@ -230,6 +293,10 @@
             .result-value {
                 font-size: 1.5em;
             }
+
+            .resistor-inputs {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -259,31 +326,13 @@
 
             <div id="serie-section">
                 <h4 style="margin: 20px 0 10px 0; color: #333;">Resistências em Série</h4>
-                <div class="resistor-inputs" id="serie-resistors">
-                    <div class="input-group">
-                        <label>R1 (Ω)</label>
-                        <input type="number" class="serie-r" placeholder="Ex: 100" step="0.01">
-                    </div>
-                    <div class="input-group">
-                        <label>R2 (Ω)</label>
-                        <input type="number" class="serie-r" placeholder="Ex: 150" step="0.01">
-                    </div>
-                </div>
+                <div id="serie-resistors"></div>
                 <button class="btn" style="background: #28a745; margin-bottom: 10px;" onclick="addResistor('serie')">+ Adicionar Resistência em Série</button>
             </div>
 
             <div id="paralelo-section" style="display: none;">
                 <h4 style="margin: 20px 0 10px 0; color: #333;">Resistências em Paralelo</h4>
-                <div class="resistor-inputs" id="paralelo-resistors">
-                    <div class="input-group">
-                        <label>R1 (Ω)</label>
-                        <input type="number" class="paralelo-r" placeholder="Ex: 100" step="0.01">
-                    </div>
-                    <div class="input-group">
-                        <label>R2 (Ω)</label>
-                        <input type="number" class="paralelo-r" placeholder="Ex: 150" step="0.01">
-                    </div>
-                </div>
+                <div id="paralelo-resistors"></div>
                 <button class="btn" style="background: #28a745; margin-bottom: 10px;" onclick="addResistor('paralelo')">+ Adicionar Resistência em Paralelo</button>
             </div>
 
@@ -327,8 +376,14 @@
 
     <script>
         let circuitType = 'serie';
-        let serieCounter = 2;
-        let paraleloCounter = 2;
+        let serieCounter = 0;
+        let paraleloCounter = 0;
+
+        // Inicializa com 2 resistências
+        window.onload = function() {
+            addResistor('serie');
+            addResistor('serie');
+        };
 
         function changeCircuitType(type) {
             circuitType = type;
@@ -342,20 +397,44 @@
                 (type === 'serie' || type === 'misto') ? 'block' : 'none';
             document.getElementById('paralelo-section').style.display = 
                 (type === 'paralelo' || type === 'misto') ? 'block' : 'none';
+
+            // Inicializa resistências se necessário
+            if (type === 'paralelo' && paraleloCounter === 0) {
+                addResistor('paralelo');
+                addResistor('paralelo');
+            }
         }
 
         function addResistor(type) {
             const container = document.getElementById(`${type}-resistors`);
             const counter = type === 'serie' ? ++serieCounter : ++paraleloCounter;
             
-            const inputGroup = document.createElement('div');
-            inputGroup.className = 'input-group';
-            inputGroup.innerHTML = `
-                <label>R${counter} (Ω)</label>
-                <input type="number" class="${type}-r" placeholder="Ex: 100" step="0.01">
+            const card = document.createElement('div');
+            card.className = 'resistor-card';
+            card.id = `${type}-card-${counter}`;
+            card.innerHTML = `
+                <h4>R${counter}</h4>
+                <div class="resistor-inputs">
+                    <div class="input-group">
+                        <label>Resistência (Ω)</label>
+                        <input type="number" class="${type}-r" data-id="${counter}" placeholder="Ex: 100" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Potência Nominal (W)</label>
+                        <input type="number" class="${type}-p" data-id="${counter}" placeholder="Ex: 0.25" step="0.01">
+                    </div>
+                </div>
+                <button class="remove-btn" onclick="removeResistor('${type}', ${counter})">🗑️ Remover</button>
             `;
             
-            container.appendChild(inputGroup);
+            container.appendChild(card);
+        }
+
+        function removeResistor(type, id) {
+            const card = document.getElementById(`${type}-card-${id}`);
+            if (card) {
+                card.remove();
+            }
         }
 
         function calculate() {
@@ -372,73 +451,91 @@
 
             if (circuitType === 'serie') {
                 const resistors = Array.from(document.querySelectorAll('.serie-r'))
-                    .map(input => parseFloat(input.value))
-                    .filter(val => !isNaN(val) && val > 0);
+                    .map(input => ({
+                        r: parseFloat(input.value),
+                        p: parseFloat(document.querySelector(`.serie-p[data-id="${input.dataset.id}"]`).value),
+                        id: input.dataset.id
+                    }))
+                    .filter(val => !isNaN(val.r) && val.r > 0);
 
                 if (resistors.length === 0) {
                     alert('Por favor, insira pelo menos uma resistência!');
                     return;
                 }
 
-                totalResistance = resistors.reduce((sum, r) => sum + r, 0);
+                totalResistance = resistors.reduce((sum, r) => sum + r.r, 0);
                 const current = voltage / totalResistance;
 
-                resistors.forEach((r, index) => {
-                    const v = current * r;
+                resistors.forEach((resistor, index) => {
+                    const v = current * resistor.r;
                     const p = v * current;
                     resistorData.push({
-                        name: `R${index + 1}`,
-                        resistance: r,
+                        name: `R${resistor.id}`,
+                        resistance: resistor.r,
                         voltage: v,
                         current: current,
-                        power: p
+                        power: p,
+                        nominalPower: resistor.p
                     });
                 });
 
             } else if (circuitType === 'paralelo') {
                 const resistors = Array.from(document.querySelectorAll('.paralelo-r'))
-                    .map(input => parseFloat(input.value))
-                    .filter(val => !isNaN(val) && val > 0);
+                    .map(input => ({
+                        r: parseFloat(input.value),
+                        p: parseFloat(document.querySelector(`.paralelo-p[data-id="${input.dataset.id}"]`).value),
+                        id: input.dataset.id
+                    }))
+                    .filter(val => !isNaN(val.r) && val.r > 0);
 
                 if (resistors.length === 0) {
                     alert('Por favor, insira pelo menos uma resistência!');
                     return;
                 }
 
-                const reciprocalSum = resistors.reduce((sum, r) => sum + (1/r), 0);
+                const reciprocalSum = resistors.reduce((sum, r) => sum + (1/r.r), 0);
                 totalResistance = 1 / reciprocalSum;
 
-                resistors.forEach((r, index) => {
-                    const current = voltage / r;
+                resistors.forEach((resistor, index) => {
+                    const current = voltage / resistor.r;
                     const p = voltage * current;
                     resistorData.push({
-                        name: `R${index + 1}`,
-                        resistance: r,
+                        name: `R${resistor.id}`,
+                        resistance: resistor.r,
                         voltage: voltage,
                         current: current,
-                        power: p
+                        power: p,
+                        nominalPower: resistor.p
                     });
                 });
 
             } else { // misto
                 const serieResistors = Array.from(document.querySelectorAll('.serie-r'))
-                    .map(input => parseFloat(input.value))
-                    .filter(val => !isNaN(val) && val > 0);
+                    .map(input => ({
+                        r: parseFloat(input.value),
+                        p: parseFloat(document.querySelector(`.serie-p[data-id="${input.dataset.id}"]`).value),
+                        id: input.dataset.id
+                    }))
+                    .filter(val => !isNaN(val.r) && val.r > 0);
 
                 const paraleloResistors = Array.from(document.querySelectorAll('.paralelo-r'))
-                    .map(input => parseFloat(input.value))
-                    .filter(val => !isNaN(val) && val > 0);
+                    .map(input => ({
+                        r: parseFloat(input.value),
+                        p: parseFloat(document.querySelector(`.paralelo-p[data-id="${input.dataset.id}"]`).value),
+                        id: input.dataset.id
+                    }))
+                    .filter(val => !isNaN(val.r) && val.r > 0);
 
                 if (serieResistors.length === 0 && paraleloResistors.length === 0) {
                     alert('Por favor, insira pelo menos uma resistência!');
                     return;
                 }
 
-                let rSerie = serieResistors.reduce((sum, r) => sum + r, 0);
+                let rSerie = serieResistors.reduce((sum, r) => sum + r.r, 0);
                 let rParalelo = 0;
                 
                 if (paraleloResistors.length > 0) {
-                    const reciprocalSum = paraleloResistors.reduce((sum, r) => sum + (1/r), 0);
+                    const reciprocalSum = paraleloResistors.reduce((sum, r) => sum + (1/r.r), 0);
                     rParalelo = 1 / reciprocalSum;
                 }
 
@@ -446,29 +543,31 @@
                 const totalCurrent = voltage / totalResistance;
 
                 // Série resistors
-                serieResistors.forEach((r, index) => {
-                    const v = totalCurrent * r;
+                serieResistors.forEach((resistor, index) => {
+                    const v = totalCurrent * resistor.r;
                     const p = v * totalCurrent;
                     resistorData.push({
-                        name: `R${index + 1} (Série)`,
-                        resistance: r,
+                        name: `R${resistor.id} (Série)`,
+                        resistance: resistor.r,
                         voltage: v,
                         current: totalCurrent,
-                        power: p
+                        power: p,
+                        nominalPower: resistor.p
                     });
                 });
 
                 // Paralelo resistors
                 const voltageParalelo = totalCurrent * rParalelo;
-                paraleloResistors.forEach((r, index) => {
-                    const current = voltageParalelo / r;
+                paraleloResistors.forEach((resistor, index) => {
+                    const current = voltageParalelo / resistor.r;
                     const p = voltageParalelo * current;
                     resistorData.push({
-                        name: `R${serieResistors.length + index + 1} (Paralelo)`,
-                        resistance: r,
+                        name: `R${resistor.id} (Paralelo)`,
+                        resistance: resistor.r,
                         voltage: voltageParalelo,
                         current: current,
-                        power: p
+                        power: p,
+                        nominalPower: resistor.p
                     });
                 });
             }
@@ -488,8 +587,24 @@
             detailsContainer.innerHTML = '';
 
             resistorData.forEach(data => {
+                const powerPercent = data.nominalPower ? (data.power / data.nominalPower * 100) : null;
+                let statusClass = '';
+                let statusBadge = '';
+
+                if (powerPercent !== null && !isNaN(powerPercent)) {
+                    if (powerPercent > 100) {
+                        statusClass = 'danger';
+                        statusBadge = `<div class="danger-badge">⚠️ SOBRECARGA! ${powerPercent.toFixed(1)}% da capacidade</div>`;
+                    } else if (powerPercent > 80) {
+                        statusClass = 'warning';
+                        statusBadge = `<div class="warning-badge">⚡ ATENÇÃO: ${powerPercent.toFixed(1)}% da capacidade</div>`;
+                    } else {
+                        statusBadge = `<div class="safe-badge">✓ Operação Segura: ${powerPercent.toFixed(1)}% da capacidade</div>`;
+                    }
+                }
+
                 const card = document.createElement('div');
-                card.className = 'resistor-detail';
+                card.className = `resistor-detail ${statusClass}`;
                 card.innerHTML = `
                     <h4>${data.name}</h4>
                     <div class="detail-row">
@@ -505,9 +620,16 @@
                         <span class="detail-value">${data.current.toFixed(3)} A</span>
                     </div>
                     <div class="detail-row">
-                        <span class="detail-label">Potência:</span>
+                        <span class="detail-label">Potência Dissipada:</span>
                         <span class="detail-value">${data.power.toFixed(2)} W</span>
                     </div>
+                    ${data.nominalPower && !isNaN(data.nominalPower) ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Potência Nominal:</span>
+                        <span class="detail-value">${data.nominalPower.toFixed(2)} W</span>
+                    </div>
+                    ` : ''}
+                    ${statusBadge}
                 `;
                 detailsContainer.appendChild(card);
             });
